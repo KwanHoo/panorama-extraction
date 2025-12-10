@@ -1,0 +1,24 @@
+{
+  "name": "vacancy-analyzer",
+  "version": "1.1.0",
+  "description": "부산 대학가 상권 공실 분석용 거리뷰 수집기",
+  "main": "vacancy_analyzer_api.js",
+  "scripts": {
+    "start": "node vacancy_analyzer_api.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "naver",
+    "maps",
+    "panorama",
+    "streetview",
+    "vacancy",
+    "analysis",
+    "busan"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "puppeteer": "^21.0.0"
+  }
+}

@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>네이버 파노라마 API - 캡처 가능 버전</title>
+    
+    <!-- html2canvas 라이브러리 추가 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Malgun Gothic', Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .control-group input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 250px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #38a169;
+        }
+        
+        .btn-warning {
+            background: #ed8936;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #dd6b20;
+        }
+        
+        .btn-info {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #3182ce;
+        }
+        
+        #pano-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        #pano {
+            width: 100%;
+            height: 600px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            background: #e0e0e0;
+        }
+        
+        #capture-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            display: none;
+        }
+        
+        .info-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .info-panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .info-row {
+            margin: 10px 0;
+            padding: 8px;
+            background: #f7fafc;
+            border-radius: 5px;
+        }
+        
+        .label {
+            font-weight: bold;
+            display: inline-block;
+            width: 180px;
+            color: #4a5568;
+        }
+        
+        .value {
+            color: #2d3748;
+        }
+        
+        #log-container {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #667eea;
+            padding-left: 10px;
+        }
+        
+        .log-entry.success {
+            border-left-color: #48bb78;
+        }
+        
+        .log-entry.error {
+            border-left-color: #f56565;
+        }
+        
+        .log-entry.info {
+            border-left-color: #4299e1;
+        }
+        
+        .log-entry.warning {
+            border-left-color: #ed8936;
+        }
+        
+        .preset-locations {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .preset-btn {
+            padding: 10px;
+            background: #edf2f7;
+            border: 2px solid #cbd5e0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        .preset-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .preset-btn.university {
+            background: #e6f7ff;
+            border-color: #91d5ff;
+        }
+        
+        .preset-btn.university:hover {
+            background: #1890ff;
+            border-color: #1890ff;
+        }
+        
+        #captured-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .captured-image {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .captured-image img {
+            width: 100%;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .captured-image .image-info {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .capture-methods {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .capture-methods h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .capture-methods ul {
+            margin-left: 20px;
+        }
+        
+        .capture-methods li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ 네이버 파노라마 API - 캡처 가능 버전</h1>
+        
+        <!-- 캡처 방법 안내 -->
+        <div class="capture-methods">
+            <h3>📸 사용 가능한 캡처 방법</h3>
+            <ul>
+                <li><strong>방법 1 (자동):</strong> "🎨 html2canvas로 캡처" 버튼 클릭 - DOM 전체를 이미지로 변환</li>
+                <li><strong>방법 2 (브라우저):</strong> F12 → Ctrl+Shift+P → "screenshot" 입력 → Capture screenshot</li>
+                <li><strong>방법 3 (OS):</strong> Win+Shift+S (Windows) 또는 Cmd+Shift+4 (Mac)</li>
+                <li><strong>방법 4 (고품질):</strong> Node.js 버전 사용 (panorama_collector_system_chrome.js)</li>
+            </ul>
+        </div>
+        
+        <!-- 컨트롤 패널 -->
+        <div class="controls">
+            <h2 style="margin-bottom: 15px; color: #667eea;">🎮 컨트롤 패널</h2>
+            
+            <div class="control-group">
+                <label>위도 (Latitude):</label>
+                <input type="number" id="input-lat" value="35.137291" step="0.0000001">
+            </div>
+            
+            <div class="control-group">
+                <label>경도 (Longitude):</label>
+                <input type="number" id="input-lng" value="129.099919" step="0.0000001">
+            </div>
+            
+            <div class="control-group">
+                <label>파노라마 ID:</label>
+                <input type="text" id="input-pano-id" placeholder="파노라마 ID 입력">
+            </div>
+            
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="loadByCoordinates()">
+                    📍 좌표로 이동
+                </button>
+                <button class="btn btn-success" onclick="loadByPanoId()">
+                    🆔 ID로 로드
+                </button>
+                <button class="btn btn-warning" onclick="captureWithHtml2Canvas()">
+                    🎨 html2canvas로 캡처
+                </button>
+                <!-- <button class="btn btn-warning" onclick="captureWithBrowserAPI()">
+                    📸 Canvas API 시도
+                </button> -->
+                <button class="btn btn-info" onclick="exportPanoramaData()">
+                    💾 데이터 내보내기
+                </button>
+                <button class="btn btn-info" onclick="clearLog()">
+                    🗑️ 로그 지우기
+                </button>
+            </div>
+            
+            <!-- 프리셋 위치 -->
+            <div style="margin-top: 20px;">
+                <h3 style="margin-bottom: 10px; color: #4a5568;">📌 빠른 이동</h3>
+                <div class="preset-locations">
+                    <!-- 대학교 -->
+                    <button class="preset-btn university" onclick="goToPreset(35.231628, 129.084364, '부산대 정문')">🎓 부산대 정문</button>
+                    <button class="preset-btn university" onclick="goToPreset(35.230352, 129.089011, '부산대역')"> 부산대역</button>
+                    <button class="preset-btn university" onclick="goToPreset(35.137291, 129.099919, '경성대 정문')">🎓 경성대 정문</button>
+                    <button class="preset-btn university" onclick="goToPreset(35.133441, 129.101090, '부경대 정문')">🏫 부경대 정문</button>
+                    
+                    <!-- 부산 -->
+                    <button class="preset-btn" onclick="goToPreset(35.1595454, 129.1602572, '해운대')">🏖️ 해운대</button>
+
+                    <!-- 서울/경기 -->
+                    <button class="preset-btn" onclick="goToPreset(37.3599605, 127.1058814, '네이버')">🏢 네이버</button>
+                    <!-- <button class="preset-btn" onclick="goToPreset(37.5666103, 126.9783882, '서울시청')">🏛️ 서울시청</button> -->
+                    <!-- <button class="preset-btn" onclick="goToPreset(37.5642135, 127.0016985, '명동')">🛍️ 명동</button> -->
+                    <!-- <button class="preset-btn" onclick="goToPreset(37.5511694, 126.9882266, '남대문')">🏪 남대문</button> -->
+                    <!-- <button class="preset-btn" onclick="goToPreset(37.5796004, 126.9769958, '광화문')">🏰 광화문</button> -->
+
+                    
+
+                </div>
+            </div>
+        </div>
+        
+        <!-- 파노라마 뷰어 -->
+        <div id="pano-wrapper">
+            <div id="pano"></div>
+            <div id="capture-overlay">캡처 중...</div>
+        </div>
+        
+        <!-- 파노라마 정보 -->
+        <div class="info-panel">
+            <h2>📊 파노라마 정보</h2>
+            <div class="info-row">
+                <span class="label">상태:</span>
+                <span class="value" id="pano_status">초기화 중...</span>
+            </div>
+            <div class="info-row">
+                <span class="label">파노라마 ID:</span>
+                <span class="value" id="pano_id">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">위치 (위도, 경도):</span>
+                <span class="value" id="position">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">도로명:</span>
+                <span class="value" id="roadname">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">주소:</span>
+                <span class="value" id="address">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">촬영일:</span>
+                <span class="value" id="photodate">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">시야각 Pan (수평):</span>
+                <span class="value" id="pan">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">시야각 Tilt (수직):</span>
+                <span class="value" id="tilt">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">시야각 FOV:</span>
+                <span class="value" id="fov">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">줌 레벨:</span>
+                <span class="value" id="zoom">-</span>
+            </div>
+        </div>
+        
+        <!-- 로그 패널 -->
+        <div class="info-panel">
+            <h2>📝 활동 로그</h2>
+            <div id="log-container"></div>
+        </div>
+        
+        <!-- 캡처된 이미지 -->
+        <div class="info-panel" id="images-panel" style="display: none;">
+            <h2>🖼️ 캡처된 이미지</h2>
+            <div id="captured-images"></div>
+        </div>
+    </div>
+
+    <!-- 네이버 지도 API 로드 -->
+    <script type="text/javascript" 
+            src="https://oapi.map.naver.com/openapi/v3/maps.js?에이피아이 아이디=에이피아이 키&submodules=panorama">
+    </script> <!-- api id랑 key 값 넣기 -->
+    
+    <script>
+        var panorama = null;
+        var capturedImages = [];
+        
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('log-container');
+            const timestamp = new Date().toLocaleTimeString('ko-KR');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logContainer.insertBefore(logEntry, logContainer.firstChild);
+            
+            if (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+            
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        function clearLog() {
+            document.getElementById('log-container').innerHTML = '';
+            addLog('로그가 초기화되었습니다.', 'info');
+        }
+        
+        function initPanorama() {
+            addLog('파노라마 초기화 시작...', 'info');
+            
+            var panoramaOptions = {
+                position: new naver.maps.LatLng(35.137291, 129.099919),
+                pov: {
+                    pan: -135,
+                    tilt: 29,
+                    fov: 100
+                },
+                visible: false
+            };
+
+            panorama = new naver.maps.Panorama("pano", panoramaOptions);
+
+            naver.maps.Event.addListener(panorama, "init", function() {
+                addLog('파노라마 초기화 완료!', 'success');
+                panorama.setVisible(true);
+                document.getElementById("pano_status").textContent = "초기화 완료";
+            });
+
+            naver.maps.Event.addListener(panorama, "pano_status", function(status) {
+                var statusText = status === "OK" ? "정상" : "오류";
+                var panoId = panorama.getPanoId();
+                
+                document.getElementById("pano_status").textContent = 
+                    statusText + " (ID: " + panoId + ")";
+                
+                if (status === "OK") {
+                    addLog(`파노라마 로드 성공 - ID: ${panoId}`, 'success');
+                } else {
+                    addLog(`파노라마 로드 실패 - 상태: ${status}`, 'error');
+                }
+            });
+
+            naver.maps.Event.addListener(panorama, "pano_changed", function() {
+                var location = panorama.getLocation();
+                var position = panorama.getPosition();
+                
+                document.getElementById("pano_id").textContent = panorama.getPanoId();
+                document.getElementById("position").textContent = 
+                    `${position.y.toFixed(7)}, ${position.x.toFixed(7)}`;
+                document.getElementById("roadname").textContent = location.title || "-";
+                document.getElementById("address").textContent = location.address || "-";
+                document.getElementById("photodate").textContent = location.photodate || "-";
+                
+                document.getElementById("input-lat").value = position.y;
+                document.getElementById("input-lng").value = position.x;
+                document.getElementById("input-pano-id").value = panorama.getPanoId();
+                
+                addLog(`파노라마 위치 변경: ${location.title || location.address}`, 'info');
+            });
+
+            naver.maps.Event.addListener(panorama, "pov_changed", function() {
+                var pov = panorama.getPov();
+                
+                document.getElementById("pan").textContent = pov.pan.toFixed(2) + "°";
+                document.getElementById("tilt").textContent = pov.tilt.toFixed(2) + "°";
+                document.getElementById("fov").textContent = pov.fov.toFixed(2) + "°";
+                document.getElementById("zoom").textContent = panorama.getZoom();
+            });
+
+            return panorama;
+        }
+        
+        function loadByCoordinates() {
+            var lat = parseFloat(document.getElementById("input-lat").value);
+            var lng = parseFloat(document.getElementById("input-lng").value);
+            
+            if (isNaN(lat) || isNaN(lng)) {
+                addLog('유효하지 않은 좌표입니다.', 'error');
+                alert('올바른 좌표를 입력해주세요.');
+                return;
+            }
+            
+            addLog(`좌표로 이동: (${lat}, ${lng})`, 'info');
+            
+            var position = new naver.maps.LatLng(lat, lng);
+            panorama.setPosition(position);
+        }
+        
+        function goToPreset(lat, lng, name) {
+            document.getElementById("input-lat").value = lat;
+            document.getElementById("input-lng").value = lng;
+            addLog(`${name}으로 이동 중...`, 'info');
+            loadByCoordinates();
+        }
+        
+        function loadByPanoId() {
+            var panoId = document.getElementById("input-pano-id").value.trim();
+            
+            if (!panoId) {
+                addLog('파노라마 ID를 입력해주세요.', 'error');
+                alert('파노라마 ID를 입력해주세요.');
+                return;
+            }
+            
+            addLog(`파노라마 ID로 로드: ${panoId}`, 'info');
+            
+            try {
+                panorama.setPanoId(panoId);
+            } catch (e) {
+                addLog(`파노라마 ID 로드 실패: ${e.message}`, 'error');
+            }
+        }
+        
+        // html2canvas를 사용한 캡처
+        function captureWithHtml2Canvas() {
+            addLog('html2canvas로 캡처 시도 중...', 'info');
+            
+            var overlay = document.getElementById('capture-overlay');
+            overlay.style.display = 'block';
+            
+            var panoElement = document.getElementById('pano');
+            
+            html2canvas(panoElement, {
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#000000',
+                scale: 2,
+                logging: true,
+                width: panoElement.offsetWidth,
+                height: panoElement.offsetHeight
+            }).then(function(canvas) {
+                overlay.style.display = 'none';
+                
+                var imageUrl = canvas.toDataURL('image/png');
+                
+                var location = panorama.getLocation();
+                var pov = panorama.getPov();
+                var position = panorama.getPosition();
+                
+                var captureData = {
+                    imageUrl: imageUrl,
+                    panoId: panorama.getPanoId(),
+                    position: {
+                        lat: position.y,
+                        lng: position.x
+                    },
+                    location: location,
+                    pov: pov,
+                    timestamp: new Date().toISOString(),
+                    method: 'html2canvas'
+                };
+                
+                capturedImages.push(captureData);
+                displayCapturedImage(captureData);
+                
+                addLog(`html2canvas 캡처 완료! (총 ${capturedImages.length}개)`, 'success');
+                
+            }).catch(function(error) {
+                overlay.style.display = 'none';
+                addLog(`html2canvas 캡처 실패: ${error.message}`, 'error');
+                console.error('html2canvas 오류:', error);
+                alert('html2canvas 캡처 실패\n\n브라우저 내장 도구를 사용하세요:\nF12 → Ctrl+Shift+P → "screenshot" 입력');
+            });
+        }
+        
+        // Canvas API 시도
+        function captureWithBrowserAPI() {
+            addLog('Canvas API로 캡처 시도 중...', 'warning');
+            
+            try {
+                var panoContainer = document.getElementById('pano');
+                var canvas = panoContainer.querySelector('canvas');
+                
+                if (!canvas) {
+                    addLog('캔버스를 찾을 수 없습니다. html2canvas 버튼을 사용하세요.', 'error');
+                    alert('Canvas를 찾을 수 없습니다.\n\n"🎨 html2canvas로 캡처" 버튼을 사용하세요!');
+                    return;
+                }
+                
+                var imageUrl = canvas.toDataURL('image/png');
+                
+                var location = panorama.getLocation();
+                var pov = panorama.getPov();
+                var position = panorama.getPosition();
+                
+                var captureData = {
+                    imageUrl: imageUrl,
+                    panoId: panorama.getPanoId(),
+                    position: {
+                        lat: position.y,
+                        lng: position.x
+                    },
+                    location: location,
+                    pov: pov,
+                    timestamp: new Date().toISOString(),
+                    method: 'Canvas API'
+                };
+                
+                capturedImages.push(captureData);
+                displayCapturedImage(captureData);
+                
+                addLog(`Canvas API 캡처 완료! (총 ${capturedImages.length}개)`, 'success');
+                
+            } catch (e) {
+                addLog(`Canvas API 캡처 실패: ${e.message}`, 'error');
+                alert('Canvas API 캡처 실패\n\n"🎨 html2canvas로 캡처" 버튼을 사용하세요!');
+            }
+        }
+        
+        function displayCapturedImage(captureData) {
+            var panel = document.getElementById('images-panel');
+            var container = document.getElementById('captured-images');
+            
+            panel.style.display = 'block';
+            
+            var imageDiv = document.createElement('div');
+            imageDiv.className = 'captured-image';
+            
+            var img = document.createElement('img');
+            img.src = captureData.imageUrl;
+            
+            var info = document.createElement('div');
+            info.className = 'image-info';
+            info.innerHTML = `
+                <strong>캡처 방법:</strong> ${captureData.method}<br>
+                <strong>파노라마 ID:</strong> ${captureData.panoId}<br>
+                <strong>위치:</strong> ${captureData.position.lat.toFixed(6)}, ${captureData.position.lng.toFixed(6)}<br>
+                <strong>도로명:</strong> ${captureData.location.title || '-'}<br>
+                <strong>주소:</strong> ${captureData.location.address || '-'}<br>
+                <strong>시간:</strong> ${new Date(captureData.timestamp).toLocaleString('ko-KR')}
+            `;
+            
+            var downloadBtn = document.createElement('button');
+            downloadBtn.className = 'btn btn-success';
+            downloadBtn.textContent = '💾 다운로드';
+            downloadBtn.style.width = '100%';
+            downloadBtn.style.marginTop = '10px';
+            downloadBtn.onclick = function() {
+                downloadImage(captureData.imageUrl, `panorama_${captureData.panoId}.png`);
+            };
+            
+            imageDiv.appendChild(img);
+            imageDiv.appendChild(info);
+            imageDiv.appendChild(downloadBtn);
+            
+            container.insertBefore(imageDiv, container.firstChild);
+        }
+        
+        function downloadImage(dataUrl, filename) {
+            var link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            addLog(`이미지 다운로드: ${filename}`, 'success');
+        }
+        
+        function exportPanoramaData() {
+            try {
+                var location = panorama.getLocation();
+                var pov = panorama.getPov();
+                var position = panorama.getPosition();
+                
+                var data = {
+                    panoId: panorama.getPanoId(),
+                    position: {
+                        lat: position.y,
+                        lng: position.x
+                    },
+                    location: {
+                        title: location.title,
+                        address: location.address,
+                        photodate: location.photodate,
+                        coord: {
+                            x: location.coord.x,
+                            y: location.coord.y
+                        }
+                    },
+                    pov: {
+                        pan: pov.pan,
+                        tilt: pov.tilt,
+                        fov: pov.fov
+                    },
+                    zoom: panorama.getZoom(),
+                    exportedAt: new Date().toISOString()
+                };
+                
+                var dataStr = JSON.stringify(data, null, 2);
+                var blob = new Blob([dataStr], { type: 'application/json' });
+                var url = URL.createObjectURL(blob);
+                
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = `panorama_data_${data.panoId}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                addLog('파노라마 데이터 내보내기 완료', 'success');
+                
+            } catch (e) {
+                addLog(`데이터 내보내기 실패: ${e.message}`, 'error');
+            }
+        }
+        
+        window.onload = function() {
+            addLog('페이지 로드 완료', 'info');
+            panorama = initPanorama();;
+        };
+    </script>
+</body>
+</html>
